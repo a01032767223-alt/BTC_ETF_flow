@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>비트코인 ETF 자금 흐름판</title>
+<meta name="description" content="미국 비트코인 현물 ETF에 돈이 들어오고 나가는 정도를 초보자용으로 보여 주는 앱">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ETF 흐름판"><meta name="theme-color" content="#d3120b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef3f5);--mut:light-dark(#4c5a61,#a9b8bf);--in:light-dark(#d3120b,#ff6f66);--out:light-dark(#1f6390,#6cb8e6);--pan:light-dark(#e3ecf0,#1b2a32);--line:light-dark(#b9c7ce,#3a4d57)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+section,header,footer{padding:32px max(16px,calc((100vw - 1160px)/2))}
+h1,h2{font-family:"Noto Serif KR",serif;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(32px,5.5vw,50px)}h2{font-size:clamp(25px,3.6vw,33px)}h3{font-size:19px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:44em}.mut{color:var(--mut);font-size:15px}.in{color:var(--in)}.out{color:var(--out)}
+.pan{background:var(--pan)}button,input{font:inherit;color:inherit;min-height:46px}
+button{cursor:pointer;border:1.5px solid var(--ink);background:none;padding:6px 18px;font-weight:700}
+button[aria-pressed=true],button.go{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--in);outline-offset:2px}a{color:inherit}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding-top:env(safe-area-inset-top)}.tab{display:inline-block;background:#d3120b;color:#fff;font-weight:700;padding:10px 16px;margin-bottom:22px}
+.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;align-items:center}
+#g{width:100%;max-width:440px;display:block;margin:auto}#g text{fill:var(--ink);font-family:inherit}
+.k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:26px;border-top:2px solid var(--ink)}
+.k div{padding:14px 14px 0 0}.k b{display:block;font-size:clamp(23px,3vw,32px);line-height:1.3}.k span{display:block}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr);gap:14px}.k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header><div class="tab">비트코인 ETF 자금 흐름판</div>
+<div class="top"><div><h1 id="hd"></h1><p id="lead"></p><p class="mut" id="asof"></p></div>
+<svg id="g" viewBox="0 0 400 250" role="img"></svg></div>
+<div class="k" id="k"></div></header>
+
+<style>.seg{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#c{width:100%;height:470px;display:block;touch-action:pan-y}#c text{fill:var(--mut);font-size:13px;font-family:inherit}#rd{background:var(--bg);padding:10px 14px;font-weight:500;min-height:48px;margin:0 0 14px}</style>
+<section class="pan"><h2>언제 들어오고, 언제 빠졌나</h2>
+<p>위로 솟은 <b class="in">빨간 막대</b>는 들어온 돈, 아래로 내려간 <b class="out">파란 막대</b>는 빠져나간 돈입니다. 막대를 누르면 숫자가 나옵니다.</p>
+<div class="seg" id="seg"><button id="v-d" data-v="d">하루씩</button><button id="v-w" data-v="w">주별</button><button id="v-m" data-v="m">월별</button></div>
+<p id="rd" aria-live="polite"></p><svg id="c" role="img" aria-label="ETF 순유출입 막대와 비트코인 가격선"></svg></section>
+
+<style>.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr);gap:26px}}
+#ck{list-style:none;margin:0;padding:0}#ck li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}#ck b{height:32px;text-align:center;border:1.5px solid var(--mut);color:var(--mut);line-height:29px;font-size:15px}#ck .y b{background:#d3120b;border-color:#d3120b;color:#fff}#ck span{display:block}
+.st{padding:14px 16px;border:1px solid var(--line);margin-bottom:10px}.st.on{border:3px solid var(--ink);background:var(--pan)}.st p{margin:0}.st em{font-style:normal;font-weight:700;float:right}</style>
+<section><h2>투자 방향: 지금은 어느 구간인가</h2><p id="dir"></p>
+<div class="two"><div><h3>흐름이 돌아섰는지 보는 5가지</h3><ul id="ck"></ul></div><div id="st"></div></div></section>
+
+<style>.mood{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.mood b.n{font-size:30px;display:block;line-height:1.3}@media(max-width:760px){.mood{grid-template-columns:minmax(0,1fr);gap:16px}}</style>
+<section class="pan"><h2>시장 분위기</h2><p class="mut" id="mc"></p><div class="mood" id="mo"></div></section>
+
+<style>td,th{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}td:first-child,th:first-child{text-align:left}th{border-bottom:2px solid var(--ink)}td small{font-size:13px;color:var(--mut)}td:nth-child(5){font-weight:700}@media(max-width:600px){table{font-size:14px}td,th{padding:9px 3px}}#more{margin-top:14px}</style>
+<section><h2>일별 표</h2><p class="mut">단위: 억 달러. −는 빠져나간 돈. IBIT는 블랙록, FBTC는 피델리티 상품입니다.</p>
+<table><thead><tr><th>날짜</th><th>IBIT</th><th>FBTC</th><th>그 외</th><th>합계</th></tr></thead><tbody id="tb"></tbody></table><button id="more">전체 보기</button></section>
+
+<style>summary{cursor:pointer;font-weight:700;min-height:44px;padding:8px 0}form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:12px;align-items:end;margin:16px 0}label{font-weight:500;font-size:15px}input{width:100%;background:var(--bg);border:1.5px solid var(--ink);padding:6px 10px;display:block}@media(max-width:760px){form{grid-template-columns:repeat(2,minmax(0,1fr))}form button{grid-column:1/-1}}#mine button{margin:4px 8px 4px 0}</style>
+<section class="pan"><h2>새 숫자는 자동으로 들어옵니다</h2>
+<p>매주 화~토요일 오후 5시 무렵(한국 시간), Claude가 전날 미국 시장의 최종 숫자를 찾아 이 앱에 넣습니다. 미국 휴장일에는 새 숫자가 없습니다.</p><p id="last"></p>
+<details><summary>급할 때 직접 넣기</summary><p><a href="https://farside.co.uk/btc/">Farside 표</a>의 한 줄을 그대로 옮기세요. 단위는 백만 달러이고, 괄호 숫자는 마이너스입니다. 나중에 자동 숫자가 들어오면 그 숫자를 씁니다.</p><form id="f"><label>날짜<input id="f-date" type="date" required></label><label>IBIT<input id="f-ibit" inputmode="text" required placeholder="-102.0"></label><label>FBTC<input id="f-fbtc" required placeholder="-100.8"></label><label>합계(Total)<input id="f-total" required placeholder="-216.6"></label><button class="go">넣기</button></form>
+<p id="msg" role="status"></p><div id="mine"></div>
+<p class="mut">넣은 숫자는 이 기기의 브라우저에만 저장됩니다. 일부 칸이 ‘-’로 비어 있으면 아직 집계 중이니 기다렸다 넣으세요.</p></details></section>
+
+<section><h2>처음 보는 분을 위한 네 가지</h2>
+<div class="two"><div><h3>ETF 순유입이란?</h3><p>ETF(주식처럼 사고파는 펀드)에 새로 들어온 돈에서 빠져나간 돈을 뺀 값입니다. 돈이 들어오면 운용사가 비트코인을 사고, 빠지면 팝니다.</p>
+<h3>하루보다 5일을 보세요</h3><p>12월 18일에 6일 연속 유출이 멈췄지만, 다음 거래일인 21일에 2.2억 달러가 다시 빠졌습니다. 하루 숫자는 자주 속입니다.</p></div>
+<div><h3>내일 가격을 맞히지는 못합니다</h3><p>9월 3일~12월 21일 자료를 계산해 보니, 자금과 가격은 같은 날에는 함께 움직였지만(상관계수 0.51), 다음 날 가격과는 거의 관계가 없었습니다(0.11). 1에 가까울수록 함께 움직인다는 뜻입니다.</p>
+<h3>집계 중인 숫자는 믿지 마세요</h3><p>21일 합계는 집계 도중 −1.1억 달러였다가 최종 −2.2억 달러로 바뀌었습니다. 큰 상품의 숫자가 늦게 들어오기 때문입니다.</p></div></div></section>
+
+<footer class="pan mut"><p><b>온도 계산법.</b> 최근 5일 평균과 20일 평균을 절반씩 반영해 0~100으로 바꾼 이 앱의 자체 기준입니다. 50이 중립이며, 공인 지표가 아닙니다.</p>
+<p><b>자료.</b> 자금: Farside Investors(<span id="rng"></span>). 12월 21일은 Farside를 인용한 보도의 최종값. 가격: Yahoo Finance 일별 종가(세계표준시). 분위기: 공포·탐욕 지수와 MVRV를 전한 언론 보도.</p>
+<p>일반적인 정보이며 개인 맞춤 투자 조언이 아닙니다. 최종 판단과 책임은 투자자 본인에게 있습니다.</p></footer>
+
+<script>
+{
+// 처음 화면용 예비 자료. 매일 새 숫자는 data.json에 들어간다. [날짜, IBIT, FBTC, 합계(백만 달러), 비트코인 종가]
+let BASE=[
+["2026-09-03", 454.0, 74.4, 730.8, 81272],
+["2026-09-04", 117.4, 57.2, 174.6, 79672],
+["2026-09-08", 10.7, -17.1, -46.6, 78439],
+["2026-09-09", -19.5, 0.0, -120.2, 78260],
+["2026-09-10", -24.5, -33.6, -282.7, 76568],
+["2026-09-11", -19.2, 0.0, -13.2, 77174],
+["2026-09-14", 134.3, 53.3, 159.9, 78163],
+["2026-09-15", -161.7, -214.8, -450.4, 75613],
+["2026-09-16", -144.1, -52.7, -295.9, 76150],
+["2026-09-17", 183.7, -16.6, 159.5, 76404],
+["2026-09-18", 108.4, 310.7, 433.0, 80901],
+["2026-09-21", 381.4, 238.8, 999.0, 86603],
+["2026-09-22", 350.3, 257.4, 714.7, 86172],
+["2026-09-23", 166.3, 143.2, 346.9, 84383],
+["2026-09-24", 162.6, 12.9, 190.7, 84379],
+["2026-09-25", 97.0, 49.3, 134.5, 84035],
+["2026-09-28", 54.8, -10.9, 31.0, 83503],
+["2026-09-29", 51.1, 0.0, 66.2, 83622],
+["2026-09-30", -9.5, -125.6, -148.7, 83554],
+["2026-10-01", 195.6, -60.7, 102.7, 84853],
+["2026-10-02", 158.2, 29.3, 189.9, 84497],
+["2026-10-05", 69.9, -74.5, -89.8, 85787],
+["2026-10-06", 122.0, 0.0, 118.8, 85558],
+["2026-10-07", -207.7, -105.1, -484.9, 83276],
+["2026-10-08", -5.5, -197.1, -244.1, 81676],
+["2026-10-09", 22.4, -3.6, 21.1, 82546],
+["2026-10-12", -65.4, 0.0, -65.4, 81763],
+["2026-10-13", 65.9, 103.1, 175.7, 83095],
+["2026-10-14", -110.9, -152.7, -261.4, 81562],
+["2026-10-15", 16.8, 0.0, 5.1, 82141],
+["2026-10-16", -71.8, -10.6, -82.4, 81501],
+["2026-10-19", 665.2, -83.6, 526.7, 81854],
+["2026-10-20", 29.9, 3.6, 23.2, 82941],
+["2026-10-21", 235.0, 212.7, 524.8, 84012],
+["2026-10-22", -254.1, -217.5, -635.6, 81312],
+["2026-10-23", -110.3, -31.8, -137.9, 81074],
+["2026-10-26", 110.3, 0.0, 110.3, 80007],
+["2026-10-27", 151.5, 24.5, 176.0, 80805],
+["2026-10-28", 136.0, 0.0, 137.3, 81268],
+["2026-10-29", 12.8, 10.5, 17.2, 77775],
+["2026-10-30", -233.7, -201.0, -643.2, 77198],
+["2026-11-02", -405.3, 6.7, -398.6, 76677],
+["2026-11-03", -95.0, 6.8, -115.6, 77345],
+["2026-11-04", -201.2, 236.7, 74.6, 80405],
+["2026-11-05", -105.0, -199.9, -430.2, 75942],
+["2026-11-06", -403.0, 42.8, -411.9, 75747],
+["2026-11-09", -213.2, 0.0, -201.0, 75223],
+["2026-11-10", -78.2, -36.8, -95.0, 73720],
+["2026-11-11", -269.7, 0.0, -299.8, 73964],
+["2026-11-12", -203.8, -32.6, -284.1, 71343],
+["2026-11-13", -143.5, -41.9, -185.4, 68249],
+["2026-11-16", 76.5, -11.3, 7.9, 64856],
+["2026-11-17", -209.5, 0.0, -239.9, 64894],
+["2026-11-18", -148.7, -69.3, -306.5, 62987],
+["2026-11-19", -541.1, -45.9, -582.3, 61902],
+["2026-11-20", -544.7, -72.4, -669.2, 58799],
+["2026-11-23", -509.3, 13.3, -569.7, 61211],
+["2026-11-24", -175.3, -44.0, -231.4, 59748],
+["2026-11-25", -329.7, -6.5, -453.0, 60378],
+["2026-11-27", -327.2, -20.8, -389.0, 59866],
+["2026-11-30", -410.0, 0.0, -423.5, 59536],
+["2026-12-01", -398.4, 21.0, -314.4, 59622],
+["2026-12-02", 221.5, -16.9, 190.2, 58868],
+["2026-12-03", -420.4, -203.6, -715.6, 52761],
+["2026-12-04", -528.4, 0.0, -535.7, 45358],
+["2026-12-07", -119.6, 340.4, 214.0, 47403],
+["2026-12-08", 135.9, 298.2, 418.2, 47298],
+["2026-12-09", 60.9, 130.1, 177.1, 50420],
+["2026-12-10", 40.8, -41.2, -40.8, 46877],
+["2026-12-11", -75.8, -121.4, -197.2, 46930],
+["2026-12-14", -153.9, -115.4, -293.2, 45697],
+["2026-12-15", -140.7, -111.4, -250.8, 44234],
+["2026-12-16", -120.8, -137.9, -281.6, 43989],
+["2026-12-17", -36.4, -33.0, -89.4, 44773],
+["2026-12-18", 18.6, 3.0, 12.6, 45703],
+["2026-12-21", -102.0, -100.8, -216.6, 44984]
+,
+/*NEXT*/];
+let MOOD={"checked":"2026-12-22","fear":"7~14","fearNum":10,"mvrv":0.87,"mvrvDate":"2026-12-21","ath":126000};
+const $=i=>document.getElementById(i),KEY='btc-etf-flow-v1';let mine=[],LIVE=0,view='d',all=false,sel=-1;
+try{mine=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const rows=()=>{const m=new Map(mine.map(r=>[r[0],r]));BASE.forEach(r=>m.set(r[0],r));return[...m.values()].sort((a,b)=>a[0]<b[0]?-1:1)};
+const sum=a=>a.reduce((x,y)=>x+y,0),eok=(v,d=1)=>{const s=(Math.abs(v)/100).toFixed(d);return(+s===0?'':v>0?'+':'−')+s},cl=v=>v>0?'in':v<0?'out':'';
+const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},md=s=>{const d=dt(s);return`${d.getMonth()+1}/${d.getDate()}`},wd=s=>'일월화수목금토'[dt(s).getDay()];
+function calc(){const R=rows(),T=R.map(r=>r[3]),n=T.length,l5=T.slice(-5),l20=T.slice(-20),s5=sum(l5),s20=sum(l20),i5=sum(R.slice(-5).map(r=>r[1]));
+ let k=1;while(k<n&&Math.sign(T[n-1-k])===Math.sign(T[n-1]))k++;
+ const sc=Math.round(50+25*Math.tanh(s5/5/300)+25*Math.tanh(s20/20/300));
+ const ck=[[T[n-1]>0,'마지막 날 돈이 들어왔다',`${eok(T[n-1])}억 달러`],[T[n-1]>0&&k>=3,'3일 연속 들어왔다',T[n-1]>0?`현재 ${k}일 연속 유입`:`현재 ${k}일 연속 유출`],[s5>0,'최근 5일 합계가 플러스다',`${eok(s5)}억 달러`],[i5>0,'가장 큰 상품 IBIT의 5일 합계가 플러스다',`${eok(i5)}억 달러`],[s20>0,'최근 20일 합계가 플러스다',`${eok(s20)}억 달러`]];
+ return{R,T,n,s5,s20,k,sc,ck,y:ck.filter(c=>c[0]).length,o10:T.slice(-10).filter(v=>v<0).length}}
+const LV=[[25,'강한 유출'],[45,'유출 우세'],[55,'중립'],[75,'유입 우세'],[101,'강한 유입']],lv=s=>LV.find(l=>s<l[0])[1];
+const ST=[['0~1개','기다리며 지켜보는 구간','서둘러 사지 않습니다. 미리 정한 분할매수(나눠 사기) 계획이 있으면 그 가격과 금액만 지키고, 공포에 팔거나 만회하려고 늘리지 않습니다.'],['2~3개','돌아서는지 확인하는 구간','하루 반등에 따라가지 않고 5일 합계가 플러스를 지키는지 봅니다. 시작하더라도 작은 금액으로 나누는 것이 일반적입니다.'],['4~5개','자금이 받쳐 주는 구간','가격에 우호적인 환경입니다. 다만 9월 21일 하루 10억 달러가 들어온 날이 이 기간 최고 종가였습니다. 유입이 몰린 날의 추격매수는 조심합니다.']];
+function top(D){const L=D.R[D.n-1],i=D.y<2?0:D.y<4?1:2;
+ $('hd').textContent=D.s5<0&&D.s20<0?'돈이 아직 빠져나가고 있습니다':D.s5>0&&D.s20<0?'빠지던 돈이 돌아오기 시작했습니다':D.s5>0?'돈이 꾸준히 들어오고 있습니다':'들어오던 돈이 식고 있습니다';
+ $('lead').textContent=`최근 10거래일 중 ${D.o10}일이 유출이었습니다. 마지막 날인 ${md(L[0])}(${wd(L[0])})에는 ${(Math.abs(L[3])/100).toFixed(1)}억 달러가 ${L[3]<0?'빠져나갔습니다':'들어왔습니다'}.`;
+ $('asof').textContent=`미국 비트코인 현물 ETF 전체 기준, ${L[0].replaceAll('-','.')} 미국 거래일까지`;
+ const P=D.R.filter(r=>r[4]).at(-1);
+ $('k').innerHTML=[['마지막 하루',D.T[D.n-1]],['최근 5일',D.s5],['최근 20일',D.s20]].map(([a,v])=>`<div><span>${a}</span><b class="${cl(v)}">${eok(v)}억 $</b></div>`).join('')+`<div><span>비트코인 (${LIVE?'지금':md(P[0])+' 종가'})</span><b>$${Math.round(LIVE||P[4]).toLocaleString()}</b></div>`;
+ const pt=(s,r)=>{const a=Math.PI*(1-s/100);return[200+r*Math.cos(a),200-r*Math.sin(a)]},arc=(a,b,c,o)=>{const p=pt(a,150),q=pt(b,150);return`<path d="M${p}A150 150 0 0 1 ${q}" fill="none" stroke="${c}" stroke-width="34" opacity="${o}"/>`},q=pt(D.sc,122);
+ $('g').innerHTML=arc(0,24.4,'var(--out)',1)+arc(25,44.6,'var(--out)',.5)+arc(45,54.6,'var(--mut)',.5)+arc(55,74.6,'var(--in)',.5)+arc(75,100,'var(--in)',1)+`<path d="M200 200L${q}" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><circle cx="200" cy="200" r="12" fill="var(--ink)"/><text x="50" y="228" text-anchor="middle" font-size="17">유출</text><text x="350" y="228" text-anchor="middle" font-size="17">유입</text><text x="200" y="243" text-anchor="middle" font-size="24" font-weight="700">${D.sc}점 · ${lv(D.sc)}</text>`;
+ $('g').setAttribute('aria-label',`자금 온도 ${D.sc}점, ${lv(D.sc)}`);
+ $('dir').innerHTML=`5가지 중 <b>${D.y}가지</b>가 켜져 있어 <b>‘${ST[i][1]}’</b>입니다. 켜진 개수가 바뀌면 구간도 바뀝니다.`;
+ $('ck').innerHTML=D.ck.map(c=>`<li class="${c[0]?'y':''}"><b>${c[0]?'켜짐':'꺼짐'}</b><div>${c[1]}<span class="mut">${c[2]}</span></div></li>`).join('');
+ $('st').innerHTML=ST.map((s,j)=>`<div class="st ${i===j?'on':''}">${i===j?'<em>지금</em>':''}<h3>${s[1]}</h3><p class="mut">켜진 신호 ${s[0]}</p><p>${s[2]}</p></div>`).join('')+'<p class="mut">2배 상품(레버리지)은 오르내림이 반복되면 원금이 저절로 깎여, 기다리는 구간에 특히 불리합니다.</p>';}
+function table(D){const a=[...D.R].reverse(),s=all?a:a.slice(0,10);
+ $('tb').innerHTML=s.map(r=>`<tr><td>${md(r[0])} <small>${wd(r[0])}</small></td>${[r[1],r[2],r[3]-r[1]-r[2],r[3]].map(v=>`<td class="${cl(Math.round(v))}">${eok(v,2)}</td>`).join('')}</tr>`).join('');
+ $('more').textContent=all?'최근 10일만 보기':`전체 ${a.length}일 보기`}
+function group(D){if(view==='d')return D.R.slice(-30).map(r=>({l:md(r[0]),t:`${md(r[0])}(${wd(r[0])})`,v:r[3],p:r[4]}));
+ const m=new Map();D.R.forEach(r=>{let k=r[0].slice(0,7),l=+k.slice(5)+'월',t=l;if(view==='w'){const d=dt(r[0]);d.setDate(d.getDate()-(d.getDay()+6)%7);k=+d;l=`${d.getMonth()+1}/${d.getDate()}`;t=l+' 시작 주'}else if(k==='2026-09')t='9월(3일부터)';
+ const g=m.get(k)||{l,t,v:0};g.v+=r[3];if(r[4])g.p=r[4];m.set(k,g)});return[...m.values()]}
+let G=[];
+function draw(){const D=calc(),s=$('c'),W=s.clientWidth;if(!W)return;G=group(D);const n=G.length,L=52,R=10,w=(W-L-R)/n,x=i=>L+w*(i+.5);if(sel<0||sel>=n)sel=n-1;
+ const mx=Math.max(...G.map(g=>g.v),0),mn=Math.min(...G.map(g=>g.v),0),y=v=>30+(mx-v)/(mx-mn||1)*225,rng=mx-mn,st=[100,200,500,1000,2000,5000].find(q=>rng/q<=6)||10000;
+ let h=`<rect x="${x(sel)-w/2}" y="22" width="${w}" height="416" fill="var(--bg)" opacity=".75"/><text x="${L}" y="14">ETF로 들어오고 나간 돈 (억 달러)</text>`;
+ for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st)h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--line)':'var(--ink)'}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v<0?'−':''}${Math.abs(v)/100}</text>`;
+ G.forEach((g,i)=>{const b=Math.min(w*.72,70);h+=`<rect x="${x(i)-b/2}" y="${Math.min(y(g.v),y(0))}" width="${b}" height="${Math.max(1.5,Math.abs(y(g.v)-y(0)))}" fill="var(--${g.v>0?'in':'out'})"/>`});
+ const P=G.map((g,i)=>[i,g.p]).filter(p=>p[1]),a=Math.min(...P.map(p=>p[1])),z=Math.max(...P.map(p=>p[1])),yp=v=>325+(z-v)/(z-a||1)*90;
+ h+=`<text x="${L}" y="298">비트코인 가격 (천 달러)</text>`+[z,a].map(v=>`<text x="${L-6}" y="${yp(v)+4}" text-anchor="end">${(v/1000).toFixed(1)}</text>`).join('')+`<polyline points="${P.map(p=>x(p[0])+','+yp(p[1])).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+ if(G[sel].p)h+=`<circle cx="${x(sel)}" cy="${yp(G[sel].p)}" r="5.5" fill="var(--ink)"/>`;
+ const e=Math.max(1,Math.ceil(46/w));G.forEach((g,i)=>{if((n-1-i)%e===0)h+=`<text x="${Math.min(x(i),W-18)}" y="456" text-anchor="middle">${g.l}</text>`});
+ s.innerHTML=h;const g=G[sel];$('rd').innerHTML=`${g.t}: <b class="${cl(g.v)}">${eok(g.v)}억 달러 ${g.v<0?'유출':'유입'}</b>${g.p?` · 비트코인 $${g.p.toLocaleString()}`:''}`;
+ document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view))}
+function own(){$('mine').innerHTML=mine.map(r=>`<button data-x="${r[0]}">${md(r[0])} 입력 지우기</button>`).join('')}
+function mood(D){const f=MOOD.fearNum,fn=f<25?['극단적 공포','과거 바닥 근처에서 자주 보였지만, 몇 주씩 이어지기도 합니다.']:f<45?['공포','투자자들이 조심스러워하는 상태입니다.']:f<56?['중립','어느 한쪽으로 치우치지 않은 상태입니다.']:f<76?['탐욕','기대가 커진 상태라 추격매수를 조심할 때입니다.']:['극단적 탐욕','과열을 조심할 때입니다. 과거 고점 근처에서 자주 보였습니다.'],P=D.R.filter(r=>r[4]).at(-1),k=s=>s.replaceAll('-','.');
+ $('mc').textContent=`${k(MOOD.checked)} 확인`;
+ $('mo').innerHTML=[[MOOD.fear+'점','공포·탐욕 지수',`100점 만점에 ‘${fn[0]}’입니다. ${fn[1]} 발표하는 곳마다 점수가 조금씩 다릅니다.`],[MOOD.mvrv,'MVRV (시장가격 ÷ 평균 산 가격)',(MOOD.mvrv<1?'1보다 낮으면 보유자들이 평균적으로 손해라는 뜻입니다. 역사적으로 싼 구간에 가까웠지만, 더 내려간 적도 있습니다.':'1보다 높으면 보유자들이 평균적으로 이익이라는 뜻입니다. 3을 넘으면 과열로 보는 경우가 많습니다.')+` (${k(MOOD.mvrvDate)} 기준)`],[`−${Math.round((1-(LIVE||P[4])/MOOD.ath)*100)}%`,'최고가 대비 하락',`최고가 약 ${MOOD.ath.toLocaleString()}달러와 ${LIVE?'지금 가격을':md(P[0])+' 종가를'} 비교한 값입니다.`]].map(a=>`<div><b class="n">${a[0]}</b><h3>${a[1]}</h3><p>${a[2]}</p></div>`).join('');
+ const L=BASE.at(-1)[0],n=BASE.length;$('last').innerHTML=`<b>자동 입력된 마지막 날: ${k(L)} (${wd(L)})</b>`;$('rng').textContent=`${k(BASE[0][0])}~${k(L)}, ${n}거래일`}
+function go(){mine=mine.filter(r=>!BASE.some(b=>b[0]===r[0]));const D=calc();top(D);mood(D);table(D);own();draw()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch(e){}};
+$('seg').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;sel=-1;draw()}};
+const pick=e=>{const b=$('c').getBoundingClientRect(),i=Math.floor((e.clientX-b.left-52)/((b.width-62)/G.length));if(i>=0&&i<G.length&&i!==sel){sel=i;draw()}};
+$('c').onpointerdown=pick;$('c').onpointermove=e=>{if(e.pointerType==='mouse')pick(e)};
+$('more').onclick=()=>{all=!all;table(calc())};
+$('f').onsubmit=e=>{e.preventDefault();const num=i=>{let s=$(i).value.replace(/[,\s]/g,'').replace(/[−–]/g,'-');const m=s.match(/^\((.+)\)$/);if(m)s='-'+m[1];return s===''?NaN:Number(s)},d=$('f-date').value,v=['f-ibit','f-fbtc','f-total'].map(num);
+ if(!d||v.some(q=>!Number.isFinite(q))){$('msg').textContent='숫자만 넣어 주세요. 예: -102.0';return}
+ if([0,6].includes(dt(d).getDay())){$('msg').textContent='주말에는 미국 시장이 열리지 않습니다. 날짜를 확인해 주세요.';return}
+ if(BASE.some(r=>r[0]===d)){$('msg').textContent='이 날짜는 이미 자동으로 들어와 있습니다.';return}
+ mine=mine.filter(r=>r[0]!==d);mine.push([d,...v,null]);save();$('f').reset();sel=-1;go();$('msg').textContent=`${md(d)} 숫자를 넣었습니다. 위의 판정이 새로 계산됐습니다.`};
+$('mine').onclick=e=>{const x=e.target.dataset.x;if(x){mine=mine.filter(r=>r[0]!==x);save();sel=-1;go();$('msg').textContent='지웠습니다.'}};
+const ids=['f-date','f-ibit','f-fbtc','f-total'],hot=window.claude?.hot;hot?.snapshot?.(()=>({v:ids.map(i=>$(i).value),view}));
+const boot=d=>{if(d?.v)ids.forEach((i,j)=>$(i).value=d.v[j]);if(d?.view)view=d.view;go()};hot?.ready?hot.ready(boot):boot(hot?.data);
+const get=u=>fetch(u,{cache:'no-store'}).then(q=>{if(!q.ok)throw 0;return q.json()});
+async function refresh(){
+ try{const d=await get('data.json');if(Array.isArray(d.rows)&&d.rows.length>=20&&d.rows.every(q=>/^\d{4}-\d\d-\d\d$/.test(q[0])&&q.slice(1,4).every(Number.isFinite))){BASE=d.rows.sort((a,b)=>a[0]<b[0]?-1:1);MOOD={...MOOD,...d.mood}}}catch(e){}
+ const[k,f]=await Promise.allSettled([get('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=200'),get('https://api.alternative.me/fng/?limit=1')]);
+ if(k.status==='fulfilled'&&k.value.length){LIVE=+k.value.at(-1)[4]||0;const m=new Map(k.value.slice(0,-1).map(q=>[new Date(q[0]).toISOString().slice(0,10),Math.round(+q[4])]));[...BASE,...mine].forEach(q=>{if(!q[4]&&m.has(q[0]))q[4]=m.get(q[0])})}
+ if(f.status==='fulfilled'){const v=+f.value?.data?.[0]?.value;if(v>=0&&v<=100){const t=new Date;MOOD={...MOOD,fear:String(v),fearNum:v,checked:`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}}}
+ go()}
+refresh();addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const ro=new ResizeObserver(draw);ro.observe($('c'));
+}
+</script></body></html>
